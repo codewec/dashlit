@@ -1,9 +1,27 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DashLit</title>
+    <script>
+      // Apply the saved theme before the first paint, so the page doesn't flash the default light colors while the app loads.
+      try {
+        const root = document.documentElement
+        const saved = localStorage.getItem('bd_theme')
+        const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'frappe' : 'crema'
+        root.setAttribute('data-theme', saved && saved !== 'system' ? saved : system)
+
+        if (saved === 'custom') {
+          const custom = JSON.parse(localStorage.getItem('bd_custom_theme'))
+          for (const name of ['bg', 'surface', 'text', 'primary', 'accent', 'danger', 'success']) {
+            if (custom[name]) root.style.setProperty('--color-' + name, custom[name])
+          }
+        }
+      } catch {
+        // Nothing usable saved: the app applies the theme once it has loaded.
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
