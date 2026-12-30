@@ -48,7 +48,7 @@ An item shortcut opens every matching item on the current dashboard. A dashboard
 
 ## Themes and custom themes
 
-Open the theme menu from the navigation bar or the floating control in clean mode to select one of the built-in light or dark themes. Choose **Edit colors…** to create a custom theme. If no custom theme exists yet, the editor starts with the colors of the currently selected theme.
+Open the theme menu from the navigation bar or the floating control in clean mode to select one of the built-in light or dark themes. Choose **Edit theme…** to create a custom theme. If no custom theme exists yet, the editor starts with the colors of the currently selected theme.
 
 The editor lets you adjust the page, surface, text, primary, accent, danger, and success colors, select a light or dark color scheme, and optionally add a background image. A background can be referenced by URL. Signed-in users can also upload an image to DashLit; file upload is unavailable to anonymous visitors.
 
