@@ -72,6 +72,7 @@
   <div
     class={cn(
       'relative h-full rounded-card border border-border-soft bg-surface/80 p-4 pt-5 backdrop-blur-sm',
+      $editMode && 'border-dashed border-primary/50',
       isDragging.current && !isOverlay && 'invisible',
       isOverlay && 'shadow-2xl ring-2 ring-primary/25',
     )}

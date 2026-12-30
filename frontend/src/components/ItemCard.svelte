@@ -91,6 +91,7 @@
     class={cn(
       'group relative flex border border-border-soft bg-surface transition focus:outline-none',
       'hover:border-primary/40 hover:bg-surface-2',
+      $editMode && 'border-dashed border-primary/50 hover:border-primary',
       itemSize === '1x1'
         ? 'aspect-square w-full flex-col items-center justify-center rounded-2xl p-2'
         : 'min-h-17 w-full items-center gap-3 rounded-2xl p-3',
