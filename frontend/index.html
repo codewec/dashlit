@@ -10,7 +10,8 @@
         const root = document.documentElement
         const saved = localStorage.getItem('bd_theme')
         const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'frappe' : 'crema'
-        root.setAttribute('data-theme', saved && saved !== 'system' ? saved : system)
+        const themes = ['crema', 'latte', 'frappe', 'macchiato', 'mocha', 'black', 'custom']
+        root.setAttribute('data-theme', themes.includes(saved) ? saved : system)
 
         if (saved === 'custom') {
           const custom = JSON.parse(localStorage.getItem('bd_custom_theme'))

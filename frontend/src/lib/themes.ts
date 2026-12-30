@@ -60,9 +60,6 @@ export const themeOptions: ThemeOption[] = [
 
 export function normalizeTheme(value: string | null | undefined): Theme {
   if (themeOptions.some((option) => option.value === value)) return value as Theme
-  // Migrate values saved by the old light/dark toggle.
-  if (value === 'light') return 'crema'
-  if (value === 'dark') return 'frappe'
   return 'system'
 }
 

@@ -222,12 +222,6 @@ func NormalizeTheme(value string) string {
 	if allowedThemes[value] {
 		return value
 	}
-	if value == "light" {
-		return "crema"
-	}
-	if value == "dark" {
-		return "frappe"
-	}
 	return "system"
 }
 
