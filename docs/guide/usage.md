@@ -83,6 +83,15 @@ Availability is a convenience signal from the DashLit server, not a replacement 
 
 ## Import, export, and cloning
 
-Dashboard export creates a portable DashLit JSON file containing dashboard settings, groups, and items. Import it while signed in to create a new owned dashboard. Slug conflicts are resolved automatically.
+Export a dashboard to save its settings, groups, and links in a JSON file. Version 4 includes the dashboard ID. You can still import files from versions 1–3.
+
+When you import a file, DashLit looks for a dashboard you own with the same ID. For files without an ID, it uses the URL slug. A different ID with the same slug does not select a replacement. Review the group and item counts before choosing an action.
+
+- **Create copy** creates a dashboard with a new ID and a unique URL. If the dashboard shortcut is already taken, the copy omits it.
+- **Replace** overwrites the selected dashboard with the file contents. You can select a different dashboard you own. The owner, ID, URL, visibility, and **Main** and **Default** settings stay the same. Groups and items receive new IDs. Anything missing from the file is removed, so export a backup first.
+
+If the file ID belongs to another user on this server, you can only create a copy.
+
+For automation, send the export JSON as an authenticated request to `PUT /api/dashboards/{id}/import` to replace the dashboard with that ID. Use `POST /api/dashboards/import/preview` to check the match and counts without writing changes. `POST /api/dashboards/import` always creates a new dashboard. The API returns HTTP 409 for conflicting shortcuts.
 
 You can also clone complete dashboards, individual groups, or individual items when building similar views. From a group's actions menu, choose **Copy to dashboard…** to select another dashboard you can edit and copy the group there together with all of its links and settings.

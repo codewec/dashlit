@@ -93,6 +93,16 @@ export type Dashboard = {
   groups?: Group[]
   owner?: User
 }
+export type ImportPreview = {
+  name: string
+  groupCount: number
+  itemCount: number
+  targets: { id: string; name: string; slug: string; groupCount: number; itemCount: number }[]
+  matchId: string
+  matchBy: 'id' | 'slug' | ''
+  skipCopyHotkey: boolean
+}
+
 export type AdminUser = {
   id: string
   username: string
@@ -153,6 +163,8 @@ export const api = {
     if (!res.ok) throw new Error('Export failed')
     return res.blob()
   },
+  previewImport: (data: unknown) => request<ImportPreview>('/dashboards/import/preview', { method: 'POST', body: JSON.stringify(data) }),
+  replaceDashboard: (id: string, data: unknown) => request<Dashboard>(`/dashboards/${id}/import`, { method: 'PUT', body: JSON.stringify(data) }),
   importDashboard: (data: unknown) => request<Dashboard>('/dashboards/import', { method: 'POST', body: JSON.stringify(data) }),
   cloneGroup: (id: string) => request<Group>(`/groups/${id}/clone`, { method: 'POST' }),
   cloneItem: (id: string) => request<Item>(`/items/${id}/clone`, { method: 'POST' }),

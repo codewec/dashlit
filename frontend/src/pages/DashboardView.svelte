@@ -2,7 +2,7 @@
   import { tick, untrack } from 'svelte'
   import { derived } from 'svelte/store'
   import { push, replace } from '../lib/router'
-  import { api, type Dashboard, type Group, type Item } from '../lib/api'
+  import { api, type Dashboard, type ImportPreview, type Group, type Item } from '../lib/api'
   import { user, editMode, currentDashboard, searchQuery } from '../lib/stores'
   import DashboardFilter from '../components/DashboardFilter.svelte'
   import {
@@ -28,6 +28,7 @@
   import ItemFormModal from '../components/ItemFormModal.svelte'
   import DashboardFormModal from '../components/DashboardFormModal.svelte'
   import ConfirmModal from '../components/ConfirmModal.svelte'
+  import ImportDashboardModal from '../components/ImportDashboardModal.svelte'
   import CopyGroupModal from '../components/CopyGroupModal.svelte'
   import { toast, toastError } from '../lib/toasts'
 
@@ -403,6 +404,21 @@
     }
   }
 
+  let pendingImport = $state.raw<{ data: { dashboard: Record<string, unknown> }; preview: ImportPreview } | null>(null)
+
+  async function applyImport(targetId?: string) {
+    if (!pendingImport) return
+    const { data, preview } = pendingImport
+    const copy = preview.skipCopyHotkey ? { ...data, dashboard: { ...data.dashboard, hotkey: '', hotkeyLabel: '' } } : data
+    const result = targetId ? await api.replaceDashboard(targetId, data) : await api.importDashboard(copy)
+    pendingImport = null
+    editMode.set(false)
+    searchQuery.set('')
+    toast.success(targetId ? 'Dashboard replaced' : 'Dashboard imported')
+    if (result.slug === params.slug) await load()
+    else push('/' + result.slug)
+  }
+
   function importDashboard() {
     const input = document.createElement('input')
     input.type = 'file'
@@ -413,9 +429,8 @@
       try {
         const text = await file.text()
         const data = JSON.parse(text)
-        const d = await api.importDashboard(data)
-        toast.success('Dashboard imported')
-        push('/' + d.slug)
+        const preview = await api.previewImport(data)
+        pendingImport = { data, preview }
       } catch (e: unknown) {
         toastError(e, 'Could not import dashboard')
       }
@@ -630,3 +645,7 @@
   }}
 />
 <CopyGroupModal bind:open={copyGroupOpen} group={groupToCopy} dashboards={copyGroupTargets} {copyingDashboardId} onSelect={copyGroupToDashboard} />
+
+{#if pendingImport}
+  <ImportDashboardModal preview={pendingImport.preview} onCancel={() => (pendingImport = null)} onImport={applyImport} />
+{/if}

@@ -393,7 +393,7 @@ func (h *DashboardHandler) SetDefault(w http.ResponseWriter, r *http.Request) {
 }
 
 // ExportFormatVersion is bumped when the export JSON schema changes.
-const ExportFormatVersion = 3
+const ExportFormatVersion = 4
 
 type exportPayload struct {
 	Version   int             `json:"version"`
@@ -401,6 +401,7 @@ type exportPayload struct {
 }
 
 type exportDashboard struct {
+	ID           string         `json:"id,omitempty"`
 	Name         string         `json:"name"`
 	Slug         string         `json:"slug"`
 	Description  string         `json:"description"`
@@ -445,16 +446,18 @@ type exportItem struct {
 
 func (h *DashboardHandler) loadFull(ctx context.Context, idOrSlug string) (*models.Dashboard, error) {
 	d := new(models.Dashboard)
-	err := h.db.NewSelect().Model(d).
-		Where("id = ? OR slug = ?", idOrSlug, idOrSlug).
+	err := fullDashboardQuery(h.db, d).Where("id = ? OR slug = ?", idOrSlug, idOrSlug).Scan(ctx)
+	return d, err
+}
+
+func fullDashboardQuery(db bun.IDB, d *models.Dashboard) *bun.SelectQuery {
+	return db.NewSelect().Model(d).
 		Relation("Groups", func(q *bun.SelectQuery) *bun.SelectQuery {
 			return q.OrderExpr("position ASC")
 		}).
 		Relation("Groups.Items", func(q *bun.SelectQuery) *bun.SelectQuery {
 			return q.OrderExpr("position ASC")
-		}).
-		Scan(ctx)
-	return d, err
+		})
 }
 
 func dashboardToExport(d *models.Dashboard) exportPayload {
@@ -478,6 +481,7 @@ func dashboardToExport(d *models.Dashboard) exportPayload {
 	return exportPayload{
 		Version: ExportFormatVersion,
 		Dashboard: exportDashboard{
+			ID:   d.ID,
 			Name: d.Name, Slug: d.Slug, Description: d.Description,
 			Icon: d.Icon, IconDark: d.IconDark, Layout: d.Layout, Width: d.Width,
 			Privacy: d.Privacy, CleanMode: d.CleanMode,
@@ -507,7 +511,7 @@ func (h *DashboardHandler) Export(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(payload)
 }
 
-func uniqueSlug(ctx context.Context, db *bun.DB, base string) string {
+func uniqueSlug(ctx context.Context, db bun.IDB, base string) string {
 	base = strings.ToLower(strings.TrimSpace(base))
 	if base == "" {
 		base = "dashboard"
@@ -521,133 +525,6 @@ func uniqueSlug(ctx context.Context, db *bun.DB, base string) string {
 		slug = fmt.Sprintf("%s-%d", base, i+2)
 	}
 	return fmt.Sprintf("%s-%s", base, uuid.NewString()[:8])
-}
-
-func (h *DashboardHandler) importPayload(ctx context.Context, user *models.User, payload exportPayload, namePrefix string) (*models.Dashboard, error) {
-	if payload.Version < 1 || payload.Version > ExportFormatVersion {
-		return nil, fmt.Errorf("unsupported export version %d (supported: 1–%d)", payload.Version, ExportFormatVersion)
-	}
-	src := payload.Dashboard
-	src.Hotkey = normalizeHotkey(src.Hotkey)
-	conflict, err := dashboardHotkeyConflicts(ctx, h.db, user.ID, src.Hotkey, "")
-	if err != nil {
-		return nil, err
-	}
-	if conflict {
-		return nil, hotkeyConflictError(src.Hotkey, src.HotkeyLabel)
-	}
-	for gi := range src.Groups {
-		for ii := range src.Groups[gi].Items {
-			item := &src.Groups[gi].Items[ii]
-			if err := ValidateItemURL(item.URL); err != nil {
-				return nil, err
-			}
-			item.Hotkey = normalizeHotkey(item.Hotkey)
-			if canonicalHotkey(src.Hotkey) != "" && canonicalHotkey(src.Hotkey) == canonicalHotkey(item.Hotkey) {
-				return nil, hotkeyConflictError(item.Hotkey, item.HotkeyLabel)
-			}
-			conflict, err := itemHotkeyConflicts(ctx, h.db, user.ID, item.Hotkey)
-			if err != nil {
-				return nil, err
-			}
-			if conflict {
-				return nil, hotkeyConflictError(item.Hotkey, item.HotkeyLabel)
-			}
-		}
-	}
-	name := src.Name
-	if namePrefix != "" {
-		name = namePrefix + name
-	}
-	slugBase := src.Slug
-	if slugBase == "" {
-		slugBase = strings.ToLower(strings.ReplaceAll(name, " ", "-"))
-	}
-	slug := uniqueSlug(ctx, h.db, slugBase)
-	layout := src.Layout
-	if layout == "" {
-		layout = models.LayoutRows
-	}
-	width := src.Width
-	if width == "" {
-		width = models.WidthDefault
-	}
-	privacy := src.Privacy
-	if privacy == "" {
-		privacy = models.PrivacyPrivate
-	}
-	d := &models.Dashboard{
-		ID: uuid.NewString(), OwnerID: user.ID, Name: name, Slug: slug,
-		Description: src.Description, Icon: src.Icon, IconDark: src.IconDark,
-		Layout: layout, Width: width, Privacy: privacy, CleanMode: src.CleanMode,
-		Hotkey: src.Hotkey, HotkeyLabel: src.HotkeyLabel,
-	}
-	if src.OpenInNewTab == nil {
-		d.OpenInNewTab = true
-	} else {
-		d.OpenInNewTab = *src.OpenInNewTab
-	}
-	if _, err := h.db.NewInsert().Model(d).Exec(ctx); err != nil {
-		return nil, err
-	}
-	for gi, gs := range src.Groups {
-		g := &models.Group{
-			ID: uuid.NewString(), DashboardID: d.ID,
-			Title: gs.Title, Description: gs.Description, Icon: gs.Icon, IconDark: gs.IconDark,
-			ItemSize: gs.ItemSize, Position: gs.Position, OpenInNewTab: gs.OpenInNewTab,
-		}
-		if g.ItemSize == "" {
-			g.ItemSize = models.Size1x1
-		}
-		if g.Position == 0 && gi > 0 {
-			g.Position = gi
-		}
-		if _, err := h.db.NewInsert().Model(g).Exec(ctx); err != nil {
-			return nil, err
-		}
-		for ii, is := range gs.Items {
-			it := &models.Item{
-				ID: uuid.NewString(), GroupID: g.ID,
-				Title: is.Title, Description: is.Description, URL: is.URL,
-				Icon: is.Icon, IconDark: is.IconDark, PingEnabled: is.PingEnabled,
-				PingOnlyDown: is.PingOnlyDown, PingURL: is.PingURL, PingSkipTLS: is.PingSkipTLS,
-				Hotkey: is.Hotkey, HotkeyLabel: is.HotkeyLabel, Position: is.Position, OpenInNewTab: is.OpenInNewTab,
-			}
-			if it.Icon == "" {
-				it.Icon = "mdi:link"
-			}
-			if it.Position == 0 && ii > 0 {
-				it.Position = ii
-			}
-			if _, err := h.db.NewInsert().Model(it).Exec(ctx); err != nil {
-				return nil, err
-			}
-		}
-	}
-	return h.loadFull(ctx, d.ID)
-}
-
-func (h *DashboardHandler) Import(w http.ResponseWriter, r *http.Request) {
-	user := auth.UserFromContext(r.Context())
-	if user == nil {
-		writeError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-	var payload exportPayload
-	if err := decodeJSON(r, &payload); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid json")
-		return
-	}
-	d, err := h.importPayload(r.Context(), user, payload, "")
-	if err != nil {
-		if errors.Is(err, errHotkeyConflict) {
-			writeError(w, http.StatusConflict, err.Error())
-			return
-		}
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusCreated, d)
 }
 
 func (h *DashboardHandler) Clone(w http.ResponseWriter, r *http.Request) {
@@ -668,7 +545,7 @@ func (h *DashboardHandler) Clone(w http.ResponseWriter, r *http.Request) {
 	payload := dashboardToExport(src)
 	payload.Dashboard.Hotkey = ""
 	payload.Dashboard.HotkeyLabel = ""
-	d, err := h.importPayload(r.Context(), user, payload, "Copy of ")
+	d, err := h.importPayload(r.Context(), user, payload, "", "Copy of ")
 	if err != nil {
 		if errors.Is(err, errHotkeyConflict) {
 			writeError(w, http.StatusConflict, err.Error())

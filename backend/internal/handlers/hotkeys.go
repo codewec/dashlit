@@ -47,7 +47,7 @@ func canonicalHotkey(hotkey string) string {
 	return strings.ToLower(normalizeHotkey(hotkey))
 }
 
-func dashboardHotkeyConflicts(ctx context.Context, db *bun.DB, ownerID, hotkey, excludeDashboardID string) (bool, error) {
+func dashboardHotkeyConflicts(ctx context.Context, db bun.IDB, ownerID, hotkey, excludeDashboardID string) (bool, error) {
 	canonical := canonicalHotkey(hotkey)
 	if canonical == "" {
 		return false, nil
@@ -72,7 +72,7 @@ func dashboardHotkeyConflicts(ctx context.Context, db *bun.DB, ownerID, hotkey, 
 		Exists(ctx)
 }
 
-func itemHotkeyConflicts(ctx context.Context, db *bun.DB, ownerID, hotkey string) (bool, error) {
+func itemHotkeyConflicts(ctx context.Context, db bun.IDB, ownerID, hotkey string) (bool, error) {
 	canonical := canonicalHotkey(hotkey)
 	if canonical == "" {
 		return false, nil

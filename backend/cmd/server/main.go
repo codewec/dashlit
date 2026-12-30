@@ -121,6 +121,8 @@ func main() {
 		r.With(auth.RequireAuth).Post("/dashboards/{id}/clone", dashH.Clone)
 		r.With(auth.RequireAuth).Get("/dashboards/{id}/export", dashH.Export)
 		r.With(auth.RequireAuth).Post("/dashboards/import", dashH.Import)
+		r.With(auth.RequireAuth).Post("/dashboards/import/preview", dashH.PreviewImport)
+		r.With(auth.RequireAuth).Put("/dashboards/{id}/import", dashH.ReplaceImport)
 
 		r.With(auth.RequireAuth).Post("/dashboards/{dashboardID}/groups", giH.CreateGroup)
 		r.With(auth.RequireAuth).Put("/groups/{id}", giH.UpdateGroup)
