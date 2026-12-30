@@ -76,11 +76,13 @@
 </script>
 
 <div class="relative h-full w-full" {@attach ref}>
-  <a
+  <svelte:element
+    this={$editMode ? 'div' : 'a'}
+    role={$editMode ? 'group' : 'link'}
     href={$editMode ? undefined : safeHref(item.url)}
     target={$editMode ? undefined : openInNewTab ? '_blank' : undefined}
-    rel="noopener noreferrer"
-    tabindex={isOverlay ? undefined : (tabIndex ?? 0)}
+    rel={$editMode ? undefined : 'noopener noreferrer'}
+    tabindex={$editMode || isOverlay ? undefined : (tabIndex ?? 0)}
     data-dashboard-item
     data-native-navigation
     data-group-id={groupId}
@@ -98,28 +100,16 @@
       hotkeyHint && itemSize === '1x2' && 'pr-14',
       isHotkeyDimmed && 'sm:opacity-35 sm:saturate-50',
     )}
-    onclick={(event) => {
-      if ($editMode) event.preventDefault()
-      else searchQuery.set('')
-    }}
+    onclick={$editMode ? undefined : () => searchQuery.set('')}
     title={itemSize === '1x1' ? item.title : undefined}
   >
-    {#if $editMode}
+    {#if $editMode && canModify && !isOverlay}
       <button
         type="button"
-        disabled={!canModify}
-        class="absolute left-1 top-1 z-10 cursor-grab touch-none rounded p-0.5 text-text-subtle hover:bg-surface-2 hover:text-text-muted disabled:cursor-not-allowed disabled:opacity-40"
-        {@attach handleRef}
-        aria-label="Drag"
-      >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"
-          ><circle cx="9" cy="7" r="1.5" /><circle cx="15" cy="7" r="1.5" /><circle cx="9" cy="12" r="1.5" /><circle cx="15" cy="12" r="1.5" /><circle
-            cx="9"
-            cy="17"
-            r="1.5"
-          /><circle cx="15" cy="17" r="1.5" /></svg
-        >
-      </button>
+        class="absolute inset-0 z-6 cursor-pointer rounded-2xl focus-visible:ring-2 focus-visible:ring-primary"
+        aria-label={`Edit ${item.title}`}
+        onclick={() => onEdit?.(item)}
+      ></button>
     {/if}
 
     {#if hotkeyHint}
@@ -176,7 +166,6 @@
             class="rounded-md bg-surface/95 p-1 text-text-muted shadow-sm ring-1 ring-border hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="Item actions"
             tabindex={-1}
-            onclick={(e) => e.preventDefault()}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
               ><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg
@@ -215,8 +204,24 @@
         </DropdownMenu.Root>
       </div>
     {/if}
-  </a>
+  </svelte:element>
 
+  <button
+    type="button"
+    hidden={!$editMode || (isDragging.current && !isOverlay)}
+    disabled={!canModify}
+    class="absolute left-1 top-1 z-10 cursor-grab touch-none rounded p-0.5 text-text-subtle hover:bg-surface-2 hover:text-text-muted disabled:cursor-not-allowed disabled:opacity-40"
+    {@attach handleRef}
+    aria-label="Drag"
+  >
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"
+      ><circle cx="9" cy="7" r="1.5" /><circle cx="15" cy="7" r="1.5" /><circle cx="9" cy="12" r="1.5" /><circle cx="15" cy="12" r="1.5" /><circle
+        cx="9"
+        cy="17"
+        r="1.5"
+      /><circle cx="15" cy="17" r="1.5" /></svg
+    >
+  </button>
   {#if !isOverlay && isDragging.current}
     <div class="absolute inset-0 rounded-2xl border-2 border-dashed border-primary/50 bg-primary/5"></div>
   {/if}

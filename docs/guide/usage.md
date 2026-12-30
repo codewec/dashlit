@@ -4,7 +4,7 @@
 
 Sign in, create a dashboard, and choose a unique URL slug. The slug becomes part of its address, such as `/infrastructure`. Add groups to organize related services, then add links inside each group.
 
-Use edit mode to drag groups into a new order or move links within and between groups. Layout changes are saved to the server.
+In edit mode, click a link card or focus it and press Enter or Space to edit it. Use edit mode to drag groups into a new order or move links within and between groups. Layout changes are saved to the server.
 
 Dashboard links use `noreferrer` by default, so opening a link does not send the dashboard address in the `Referer` header. This also applies to keyboard shortcuts and links opened in the current tab.
 

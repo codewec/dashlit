@@ -76,23 +76,22 @@
       isOverlay && 'shadow-2xl ring-2 ring-primary/25',
     )}
   >
-    {#if $editMode}
-      <button
-        type="button"
-        class="absolute left-1.5 top-1.5 z-10 cursor-grab touch-none rounded p-0.5 text-text-subtle hover:bg-surface-2 hover:text-text-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-        {@attach handleRef}
-        disabled={!canModify}
-        aria-label="Drag group"
+    <button
+      type="button"
+      hidden={!$editMode}
+      class="absolute left-1.5 top-1.5 z-10 cursor-grab touch-none rounded p-0.5 text-text-subtle hover:bg-surface-2 hover:text-text-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+      {@attach handleRef}
+      disabled={!canModify}
+      aria-label="Drag group"
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"
+        ><circle cx="9" cy="7" r="1.5" /><circle cx="15" cy="7" r="1.5" /><circle cx="9" cy="12" r="1.5" /><circle cx="15" cy="12" r="1.5" /><circle
+          cx="9"
+          cy="17"
+          r="1.5"
+        /><circle cx="15" cy="17" r="1.5" /></svg
       >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"
-          ><circle cx="9" cy="7" r="1.5" /><circle cx="15" cy="7" r="1.5" /><circle cx="9" cy="12" r="1.5" /><circle cx="15" cy="12" r="1.5" /><circle
-            cx="9"
-            cy="17"
-            r="1.5"
-          /><circle cx="15" cy="17" r="1.5" /></svg
-        >
-      </button>
-    {/if}
+    </button>
 
     <header class={cn('mb-3 flex gap-2', group.description ? 'items-start' : 'items-center', $editMode && 'pr-14')}>
       {#if group.icon}
