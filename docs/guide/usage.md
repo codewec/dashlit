@@ -61,6 +61,8 @@ The icon picker searches two sources independently:
 - **selfh.st/icons** focuses on software and services commonly used in self-hosted environments.
 - **Iconify** provides a much broader collection of general-purpose icon sets.
 
+Icons from Iconify and selfh.st keep their original shape. DashLit rounds the corners of icons you upload or add by URL.
+
 Iconify results are displayed as soon as they arrive. The selfh.st search continues independently and adds its results without blocking or replacing Iconify results.
 
 For selfh.st icons, DashLit prefers SVG and falls back to PNG when SVG is unavailable. Selecting a selfh.st icon for the Default field automatically fills the empty Dark field with the corresponding theme variant. An existing manually selected Dark icon is never overwritten.

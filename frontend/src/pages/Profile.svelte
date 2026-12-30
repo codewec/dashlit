@@ -193,7 +193,7 @@
                 <tr class="border-b border-border-soft last:border-0 hover:bg-surface-2">
                   <td class="px-5 py-3 font-medium">
                     <a class="flex items-center gap-2 text-text hover:text-primary" href="/{dashboard.slug}">
-                      {#if dashboard.icon}<Icon icon={dashboard.icon} iconDark={dashboard.iconDark} size={20} class="shrink-0 rounded" />{/if}
+                      {#if dashboard.icon}<Icon icon={dashboard.icon} iconDark={dashboard.iconDark} size={20} />{/if}
                       <span>{dashboard.name}</span>
                     </a>
                   </td>

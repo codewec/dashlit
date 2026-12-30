@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { iconSrc, isIconifyIcon, resolveIcon } from '../lib/icon-helpers'
+  import { detectIconSourceTab, iconSrc, isIconifyIcon, resolveIcon } from '../lib/icon-helpers'
   import { customTheme, resolvedTheme } from '../lib/stores'
   import { isLightResolvedTheme } from '../lib/themes'
 
@@ -15,6 +15,7 @@
   const isDark = $derived(theme === 'dark' || (theme === 'auto' && !isLightResolvedTheme($resolvedTheme, $customTheme.scheme)))
   const resolved = $derived(resolveIcon(icon, iconDark, isDark))
   const src = $derived(iconSrc(resolved))
+  const rounded = $derived(detectIconSourceTab(resolved) !== 'search')
   const isIconify = $derived(isIconifyIcon(resolved))
 </script>
 
@@ -26,6 +27,7 @@
     {alt}
     class="shrink-0 object-contain {isDark && isIconify ? 'brightness-0 invert' : ''} {className}"
     style="width:{size}px;height:{size}px"
+    style:border-radius={rounded ? '20%' : undefined}
     loading="lazy"
   />
 {:else}
