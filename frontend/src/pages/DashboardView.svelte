@@ -29,7 +29,7 @@
   import DashboardFormModal from '../components/DashboardFormModal.svelte'
   import ConfirmModal from '../components/ConfirmModal.svelte'
   import ImportDashboardModal from '../components/ImportDashboardModal.svelte'
-  import CopyGroupModal from '../components/CopyGroupModal.svelte'
+  import CopyToDashboardModal from '../components/CopyToDashboardModal.svelte'
   import { toast, toastError } from '../lib/toasts'
 
   let { params = { slug: '' } } = $props<{ params?: { slug?: string } }>()
@@ -54,14 +54,12 @@
   let confirmOpen = $state(false)
   let confirmMsg = $state('')
   let confirmAction = $state<(() => Promise<void>) | null>(null)
-  let copyGroupOpen = $state(false)
-  let groupToCopy = $state<Group | null>(null)
-  let copyingDashboardId = $state('')
+  let copySource = $state<{ kind: 'item' | 'group'; id: string; title: string } | null>(null)
   const authenticatedUserId = derived(user, (currentUser) => currentUser?.id ?? null)
 
   async function handleFilterKeydown(event: KeyboardEvent) {
     if (loading || !dashboard || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
-    if (groupOpen || itemOpen || dashOpen || confirmOpen || copyGroupOpen) return
+    if (groupOpen || itemOpen || dashOpen || confirmOpen || copySource) return
     if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return
 
     const target = event.target
@@ -88,7 +86,7 @@
     input?.setSelectionRange(input.value.length, input.value.length)
   }
   const canModifyDashboard = $derived(!!dashboard && !!$user && (dashboard.ownerId === $user.id || $user.role === 'admin'))
-  const copyGroupTargets = $derived(
+  const copyTargets = $derived(
     dashList.filter((candidate) => candidate.id !== dashboard?.id && !!$user && (candidate.ownerId === $user.id || $user.role === 'admin')),
   )
   const usedItemHotkeys = $derived(
@@ -458,26 +456,6 @@
     }
   }
 
-  function openCopyGroup(g: Group) {
-    groupToCopy = g
-    copyingDashboardId = ''
-    copyGroupOpen = true
-  }
-
-  async function copyGroupToDashboard(target: DashListItem) {
-    if (!groupToCopy) return
-    copyingDashboardId = target.id
-    try {
-      await api.cloneGroupToDashboard(groupToCopy.id, target.id)
-      copyGroupOpen = false
-      toast.success(`Group copied to ${target.name}`)
-    } catch (e: unknown) {
-      toastError(e, 'Could not copy group')
-    } finally {
-      copyingDashboardId = ''
-    }
-  }
-
   async function cloneItem(item: Item) {
     try {
       const created = await api.cloneItem(item.id)
@@ -528,7 +506,7 @@
             await deleteGroup(g)
           })}
         onCloneGroup={cloneGroup}
-        onCopyGroupToDashboard={openCopyGroup}
+        onCopyGroupToDashboard={(group) => (copySource = { kind: 'group', id: group.id, title: group.title })}
         onAddItem={openNewItem}
         onEditItem={openEditItem}
         onDeleteItem={(it) =>
@@ -536,6 +514,7 @@
             await deleteItem(it)
           })}
         onCloneItem={cloneItem}
+        onCopyItemToDashboard={(item) => (copySource = { kind: 'item', id: item.id, title: item.title })}
         onLayoutChange={persistLayout}
         onCreateFirstGroup={createFirstGroup}
       />
@@ -567,7 +546,7 @@
             await deleteGroup(g)
           })}
         onCloneGroup={cloneGroup}
-        onCopyGroupToDashboard={openCopyGroup}
+        onCopyGroupToDashboard={(group) => (copySource = { kind: 'group', id: group.id, title: group.title })}
         onAddItem={openNewItem}
         onEditItem={openEditItem}
         onDeleteItem={(it) =>
@@ -575,6 +554,7 @@
             await deleteItem(it)
           })}
         onCloneItem={cloneItem}
+        onCopyItemToDashboard={(item) => (copySource = { kind: 'item', id: item.id, title: item.title })}
         onLayoutChange={persistLayout}
         onCreateFirstGroup={createFirstGroup}
       />
@@ -644,7 +624,9 @@
     await confirmAction?.()
   }}
 />
-<CopyGroupModal bind:open={copyGroupOpen} group={groupToCopy} dashboards={copyGroupTargets} {copyingDashboardId} onSelect={copyGroupToDashboard} />
+{#if copySource}
+  <CopyToDashboardModal source={copySource} dashboards={copyTargets} onClose={() => (copySource = null)} />
+{/if}
 
 {#if pendingImport}
   <ImportDashboardModal preview={pendingImport.preview} onCancel={() => (pendingImport = null)} onImport={applyImport} />

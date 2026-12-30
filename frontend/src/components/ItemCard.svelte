@@ -23,6 +23,7 @@
     onEdit,
     onDelete,
     onClone,
+    onCopyTo,
   }: {
     item: Item
     index: number
@@ -38,6 +39,7 @@
     onEdit?: (item: Item) => void
     onDelete?: (item: Item) => void
     onClone?: (item: Item) => void
+    onCopyTo?: (item: Item) => void
   } = $props()
 
   const { ref, handleRef, isDragging } = useSortable({
@@ -191,6 +193,23 @@
                 ><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
                   ><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg
                 >Clone</DropdownMenu.Item
+              >
+              <DropdownMenu.Item
+                class="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-text outline-none data-highlighted:bg-surface-2"
+                onSelect={() => onCopyTo?.(item)}
+                ><svg
+                  class="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  aria-hidden="true"
+                  ><path d="M8 4v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7.242a2 2 0 0 0-.602-1.43L16.083 2.57A2 2 0 0 0 14.685 2H10a2 2 0 0 0-2 2" /><path
+                    d="M16 18v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2"
+                  /></svg
+                >Copy to…</DropdownMenu.Item
               >
               <DropdownMenu.Separator class="my-1 h-px bg-border-soft" />
               <DropdownMenu.Item

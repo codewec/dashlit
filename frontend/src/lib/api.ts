@@ -168,6 +168,8 @@ export const api = {
   importDashboard: (data: unknown) => request<Dashboard>('/dashboards/import', { method: 'POST', body: JSON.stringify(data) }),
   cloneGroup: (id: string) => request<Group>(`/groups/${id}/clone`, { method: 'POST' }),
   cloneItem: (id: string) => request<Item>(`/items/${id}/clone`, { method: 'POST' }),
+  cloneItemToGroup: (id: string, dashboardId: string, groupId: string) =>
+    request<Item>(`/items/${id}/clone-to`, { method: 'POST', body: JSON.stringify({ dashboardId, groupId }) }),
   pingItem: (id: string) => request<{ reachable: boolean }>(`/items/${id}/ping`),
   createGroup: (dashboardId: string, data: Partial<Group> & { title: string }) =>
     request<Group>(`/dashboards/${dashboardId}/groups`, { method: 'POST', body: JSON.stringify(data) }),

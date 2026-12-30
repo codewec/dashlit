@@ -33,6 +33,7 @@
     onEditItem,
     onDeleteItem,
     onCloneItem,
+    onCopyItemToDashboard,
     onLayoutChange,
     onCreateFirstGroup,
   }: {
@@ -48,6 +49,7 @@
     onEditItem: (item: Item) => void
     onDeleteItem: (item: Item) => void
     onCloneItem: (item: Item) => void
+    onCopyItemToDashboard: (item: Item) => void
     onLayoutChange: () => void | Promise<void>
     onCreateFirstGroup?: () => void
   } = $props()
@@ -368,6 +370,7 @@
                   onEdit={onEditItem}
                   onDelete={onDeleteItem}
                   onClone={onCloneItem}
+                  onCopyTo={onCopyItemToDashboard}
                 />
               {/each}
             </GroupCard>

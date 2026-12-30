@@ -94,4 +94,6 @@ If the file ID belongs to another user on this server, you can only create a cop
 
 For automation, send the export JSON as an authenticated request to `PUT /api/dashboards/{id}/import` to replace the dashboard with that ID. Use `POST /api/dashboards/import/preview` to check the match and counts without writing changes. `POST /api/dashboards/import` always creates a new dashboard. The API returns HTTP 409 for conflicting shortcuts.
 
-You can also clone complete dashboards, individual groups, or individual items when building similar views. From a group's actions menu, choose **Copy to dashboard…** to select another dashboard you can edit and copy the group there together with all of its links and settings.
+You can also clone complete dashboards, individual groups, or individual items when building similar views. From a group's actions menu, choose **Copy to…** to select another dashboard you can edit and copy the group there together with all of its links and settings.
+
+To copy a single link, enter edit mode and open the item’s **…** menu. Choose **Copy to…**, select another dashboard you can edit, then select a group in the same window. DashLit appends the copy to that group and leaves the original in place. To duplicate a link in its current group, choose **Clone**.

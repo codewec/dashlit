@@ -628,6 +628,22 @@ func (h *GroupItemHandler) cloneGroupToDashboard(ctx context.Context, source *mo
 }
 
 func (h *GroupItemHandler) CloneItem(w http.ResponseWriter, r *http.Request) {
+	h.cloneItem(w, r, "", "")
+}
+
+func (h *GroupItemHandler) CloneItemToGroup(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		DashboardID string `json:"dashboardId"`
+		GroupID     string `json:"groupId"`
+	}
+	if err := decodeJSON(r, &req); err != nil || strings.TrimSpace(req.DashboardID) == "" || strings.TrimSpace(req.GroupID) == "" {
+		writeError(w, http.StatusBadRequest, "dashboardId and groupId required")
+		return
+	}
+	h.cloneItem(w, r, req.DashboardID, req.GroupID)
+}
+
+func (h *GroupItemHandler) cloneItem(w http.ResponseWriter, r *http.Request, dashboardID, groupID string) {
 	id := chi.URLParam(r, "id")
 	item := new(models.Item)
 	if err := h.db.NewSelect().Model(item).Where("id = ?", id).Scan(r.Context()); err != nil {
@@ -643,20 +659,52 @@ func (h *GroupItemHandler) CloneItem(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "forbidden")
 		return
 	}
-	var maxPos int
-	_ = h.db.NewSelect().Model((*models.Item)(nil)).ColumnExpr("COALESCE(MAX(position), -1)").Where("group_id = ?", item.GroupID).Scan(r.Context(), &maxPos)
-	ni := &models.Item{
-		ID: uuid.NewString(), GroupID: item.GroupID,
-		Title: item.Title + " (copy)", Description: item.Description, URL: item.URL,
-		Icon: item.Icon, IconDark: item.IconDark, PingEnabled: item.PingEnabled,
-		PingOnlyDown: item.PingOnlyDown, PingURL: item.PingURL, PingSkipTLS: item.PingSkipTLS,
-		Hotkey: item.Hotkey, HotkeyLabel: item.HotkeyLabel, Position: maxPos + 1, OpenInNewTab: item.OpenInNewTab,
+	ctx := r.Context()
+	clone := *item
+	clone.ID = uuid.NewString()
+	if groupID == "" {
+		clone.Title += " (copy)"
+	} else {
+		if dashboardID == g.DashboardID {
+			writeError(w, http.StatusBadRequest, "destination dashboard must be different")
+			return
+		}
+		target, ok := h.canEditDashboard(r, dashboardID)
+		if !ok {
+			writeError(w, http.StatusForbidden, "cannot edit destination dashboard")
+			return
+		}
+		exists, err := h.db.NewSelect().Model((*models.Group)(nil)).
+			Where("id = ? AND dashboard_id = ?", groupID, dashboardID).Exists(ctx)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if !exists {
+			writeError(w, http.StatusNotFound, "destination group not found")
+			return
+		}
+		conflict, err := itemHotkeyConflicts(ctx, h.db, target.OwnerID, item.Hotkey)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if conflict {
+			writeError(w, http.StatusConflict, hotkeyConflictError(item.Hotkey, item.HotkeyLabel).Error())
+			return
+		}
+		clone.GroupID = groupID
 	}
-	if _, err := h.db.NewInsert().Model(ni).Exec(r.Context()); err != nil {
+	if err := h.db.NewSelect().Model((*models.Item)(nil)).ColumnExpr("COALESCE(MAX(position), -1) + 1").
+		Where("group_id = ?", clone.GroupID).Scan(ctx, &clone.Position); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusCreated, ni)
+	if _, err := h.db.NewInsert().Model(&clone).Exec(ctx); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, &clone)
 }
 
 func (h *GroupItemHandler) PingItem(w http.ResponseWriter, r *http.Request) {
